@@ -5,7 +5,7 @@
 <meta name="viewport"
 content="width=device-width,initial-scale=1">
 
-<title>My Pocket Printer</title>
+<title>My Pocket Printer V3</title>
 
 <style>
 * {
@@ -15,9 +15,9 @@ content="width=device-width,initial-scale=1">
 body {
   font-family: Arial, sans-serif;
   background: #edf2f9;
+  color: #243247;
   margin: 0;
   padding: 15px;
-  color: #243247;
 }
 
 .container {
@@ -35,7 +35,7 @@ h1 {
 
 .card {
   background: white;
-  padding: 20px;
+  padding: 18px;
   border-radius: 16px;
   margin-bottom: 18px;
   box-shadow: 0 3px 12px #0001;
@@ -57,22 +57,29 @@ button:disabled {
   background: #aaa;
 }
 
-.disconnect {
+.green {
+  background: #16a34a;
+}
+
+.purple {
+  background: #7c3aed;
+}
+
+.red {
   background: #dc3545;
 }
 
-.print {
-  background: #16a34a;
+.orange {
+  background: #ea580c;
 }
 
 textarea {
   width: 100%;
-  height: 130px;
+  height: 120px;
   padding: 12px;
   font-size: 18px;
   border: 1px solid #ccc;
   border-radius: 10px;
-  resize: vertical;
 }
 
 input, select {
@@ -108,17 +115,17 @@ small {
 
 <h1>🐼 My Pocket Printer</h1>
 
-<p>YHK Bluetooth Thermal Printer</p>
+<p>Version 3 • YHK Bluetooth Printer</p>
 
 <div class="card">
 
-<h2>🔵 Bluetooth</h2>
+<h2>🔵 Bluetooth Connection</h2>
 
 <button onclick="connectPrinter()">
 Connect Printer
 </button>
 
-<button class="disconnect"
+<button class="red"
 onclick="disconnectPrinter()">
 Disconnect
 </button>
@@ -129,39 +136,62 @@ Disconnect
 
 <div class="card">
 
-<h2>📝 Create Your Print</h2>
+<h2>📝 Print Text</h2>
 
 <textarea id="message"
-placeholder="Type something to print..."
+placeholder="Type something..."
 oninput="updatePreview()"></textarea>
 
-<h3>🖼️ Add Photo</h3>
-
-<input type="file"
-accept="image/*"
-onchange="loadPhoto(event)">
-
-<button onclick="updatePreview()">
-Update Preview
+<button class="green printAction"
+onclick="printText()" disabled>
+🖨️ Print Text
 </button>
 
 </div>
 
 <div class="card">
 
-<h2>👀 Preview</h2>
+<h2>🖼️ Print Photos</h2>
+
+<input type="file"
+accept="image/*"
+onchange="loadPhoto(event)">
+
+<button class="purple printAction"
+onclick="printPhoto()" disabled>
+🖼️ Print Photo
+</button>
+
+<button class="green printAction"
+onclick="printBoth()" disabled>
+Print Text + Photo
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>👀 Print Preview</h2>
 
 <div style="text-align:center">
 <canvas id="canvas"
 width="384"
-height="200"></canvas>
+height="150"></canvas>
 </div>
 
-<button class="print"
-id="printButton"
-onclick="printPage()"
-disabled>
-🖨️ PRINT
+<button onclick="updatePreview()">
+Refresh Preview
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>🧪 Printer Test</h2>
+
+<button class="orange printAction"
+onclick="printTest()" disabled>
+Print Test Pattern
 </button>
 
 </div>
@@ -173,24 +203,25 @@ disabled>
 <label>Bluetooth Chunk Size</label>
 
 <select id="chunkSize">
-<option value="20">20 bytes (safe)</option>
+<option value="20" selected>
+20 bytes (safe)
+</option>
 <option value="50">50 bytes</option>
-<option value="100" selected>100 bytes</option>
-<option value="180">180 bytes</option>
+<option value="100">100 bytes</option>
 </select>
 
 <label>Transmission Delay</label>
 
 <select id="delay">
-<option value="20">20 milliseconds</option>
-<option value="50" selected>50 milliseconds</option>
-<option value="100">100 milliseconds</option>
-<option value="150">150 milliseconds</option>
+<option value="20">20 ms</option>
+<option value="50">50 ms</option>
+<option value="100" selected>100 ms</option>
+<option value="150">150 ms</option>
 </select>
 
 <p><small>
-If printing fails, try 20-byte chunks
-and a 100ms delay.
+Start with 20-byte chunks and 100ms delay.
+Photo printing may take a while.
 </small></p>
 
 </div>
@@ -199,7 +230,7 @@ and a 100ms delay.
 
 <script>
 
-// Bluetooth configuration
+// BLUETOOTH
 
 const SERVICE_UUID =
 "49535343-fe7d-4ae5-8fa9-9fafd205e455";
@@ -220,17 +251,21 @@ canvas.getContext("2d", {
   willReadFrequently: true
 });
 
-function statusMessage(text) {
+function setStatus(text) {
   document.getElementById("status")
     .textContent = text;
 }
 
-function updateButton() {
-  document.getElementById("printButton")
-    .disabled = !characteristic || printing;
-}
+function updateButtons() {
 
-// CONNECT
+  document.querySelectorAll(
+    ".printAction"
+  ).forEach(button => {
+    button.disabled =
+      !characteristic || printing;
+  });
+
+}
 
 async function connectPrinter() {
 
@@ -238,29 +273,28 @@ async function connectPrinter() {
 
     if (!navigator.bluetooth) {
       throw new Error(
-        "Web Bluetooth unavailable. Use Chrome on Android over HTTPS."
+        "Use Chrome on Android over HTTPS"
       );
     }
 
-    statusMessage("Searching...");
+    setStatus("Searching...");
 
-    device = await navigator.bluetooth.requestDevice({
-      filters: [
-        { namePrefix: "YHK" }
-      ],
-      optionalServices: [SERVICE_UUID]
-    });
+    device =
+      await navigator.bluetooth.requestDevice({
+        filters: [
+          { namePrefix: "YHK" }
+        ],
+        optionalServices: [SERVICE_UUID]
+      });
 
     device.addEventListener(
       "gattserverdisconnected",
       () => {
         characteristic = null;
-        updateButton();
-        statusMessage("Disconnected");
+        updateButtons();
+        setStatus("Disconnected");
       }
     );
-
-    statusMessage("Connecting...");
 
     const server =
       await device.gatt.connect();
@@ -275,26 +309,24 @@ async function connectPrinter() {
         WRITE_UUID
       );
 
-    statusMessage(
+    setStatus(
       "✅ Connected: " + device.name
     );
 
-    updateButton();
+    updateButtons();
 
   } catch (error) {
 
     characteristic = null;
-    updateButton();
+    updateButtons();
 
-    statusMessage(
+    setStatus(
       "❌ " + error.message
     );
 
   }
 
 }
-
-// DISCONNECT
 
 function disconnectPrinter() {
 
@@ -304,13 +336,13 @@ function disconnectPrinter() {
 
   characteristic = null;
 
-  updateButton();
+  updateButtons();
 
-  statusMessage("Disconnected");
+  setStatus("Disconnected");
 
 }
 
-// PHOTO
+// IMAGE UPLOAD
 
 function loadPhoto(event) {
 
@@ -337,12 +369,9 @@ function loadPhoto(event) {
 
 }
 
-// PREVIEW
+// TEXT WRAPPING
 
-function updatePreview() {
-
-  const text =
-    document.getElementById("message").value;
+function wrapText(text) {
 
   const lines = [];
 
@@ -361,10 +390,14 @@ function updatePreview() {
         ctx.measureText(test).width > 350 &&
         line
       ) {
+
         lines.push(line);
         line = word;
+
       } else {
+
         line = test;
+
       }
 
     }
@@ -372,6 +405,19 @@ function updatePreview() {
     lines.push(line);
 
   }
+
+  return lines;
+
+}
+
+// PREVIEW
+
+function updatePreview() {
+
+  const text =
+    document.getElementById("message").value;
+
+  const lines = wrapText(text);
 
   let imageWidth = 0;
   let imageHeight = 0;
@@ -427,93 +473,173 @@ function updatePreview() {
 
   for (const line of lines) {
 
-    ctx.fillText(line, 12, y + 26);
+    ctx.fillText(
+      line,
+      12,
+      y + 26
+    );
 
     y += 36;
 
   }
 
-  // Convert to monochrome
+}
 
-  const imageData = ctx.getImageData(
-    0, 0,
-    canvas.width,
-    canvas.height
-  );
+// CREATE PRINT CANVAS
 
-  const pixels = imageData.data;
+function createPrintCanvas(mode) {
 
-  for (
-    let i = 0;
-    i < pixels.length;
-    i += 4
-  ) {
+  const output =
+    document.createElement("canvas");
 
-    const gray =
-      pixels[i] * 0.299 +
-      pixels[i + 1] * 0.587 +
-      pixels[i + 2] * 0.114;
+  output.width = 384;
 
-    const value = gray < 160 ? 0 : 255;
+  const outCtx =
+    output.getContext("2d", {
+      willReadFrequently: true
+    });
 
-    pixels[i] = value;
-    pixels[i + 1] = value;
-    pixels[i + 2] = value;
-    pixels[i + 3] = 255;
+  const text =
+    document.getElementById("message").value;
+
+  const lines =
+    mode === "photo" ? [] : wrapText(text);
+
+  let imageWidth = 0;
+  let imageHeight = 0;
+
+  if (photo && mode !== "text") {
+
+    const scale = Math.min(
+      360 / photo.width,
+      300 / photo.height
+    );
+
+    imageWidth = Math.round(
+      photo.width * scale
+    );
+
+    imageHeight = Math.round(
+      photo.height * scale
+    );
 
   }
 
-  ctx.putImageData(imageData, 0, 0);
+  output.height = Math.max(
+    80,
+    20 + imageHeight +
+    lines.length * 36
+  );
+
+  outCtx.fillStyle = "white";
+
+  outCtx.fillRect(
+    0, 0,
+    output.width,
+    output.height
+  );
+
+  let y = 10;
+
+  if (photo && mode !== "text") {
+
+    outCtx.drawImage(
+      photo,
+      (384 - imageWidth) / 2,
+      y,
+      imageWidth,
+      imageHeight
+    );
+
+    y += imageHeight + 10;
+
+  }
+
+  outCtx.fillStyle = "black";
+  outCtx.font = "24px Arial";
+
+  for (const line of lines) {
+
+    outCtx.fillText(
+      line,
+      12,
+      y + 26
+    );
+
+    y += 36;
+
+  }
+
+  return output;
 
 }
 
-// CREATE PRINTER BITMAP
+// FLOYD-STEINBERG DITHERING
 
-function createRaster() {
+function ditherCanvas(source) {
 
-  const width = 384;
-  const height = canvas.height;
-  const rowBytes = 48;
+  const width = source.width;
+  const height = source.height;
 
-  if (height > 65535) {
-    throw new Error("Print is too long");
-  }
+  const sourceCtx =
+    source.getContext("2d");
 
-  const pixels = ctx.getImageData(
-    0, 0, width, height
-  ).data;
+  const image =
+    sourceCtx.getImageData(
+      0, 0, width, height
+    );
 
-  const data = new Uint8Array(
-    8 + rowBytes * height
+  const pixels = image.data;
+
+  const gray = new Float32Array(
+    width * height
   );
 
-  // ESC/POS GS v 0 header
+  for (let i = 0; i < gray.length; i++) {
 
-  data.set([
-    0x1D,
-    0x76,
-    0x30,
-    0x00,
-    48,
-    0,
-    height & 255,
-    (height >> 8) & 255
-  ]);
+    const p = i * 4;
+
+    gray[i] =
+      pixels[p] * 0.299 +
+      pixels[p + 1] * 0.587 +
+      pixels[p + 2] * 0.114;
+
+  }
 
   for (let y = 0; y < height; y++) {
 
     for (let x = 0; x < width; x++) {
 
-      const pixel =
-        (y * width + x) * 4;
+      const i = y * width + x;
 
-      if (pixels[pixel] < 128) {
+      const oldValue = gray[i];
 
-        const index =
-          8 + y * rowBytes + (x >> 3);
+      const newValue =
+        oldValue < 128 ? 0 : 255;
 
-        data[index] |=
-          0x80 >> (x & 7);
+      const error =
+        oldValue - newValue;
+
+      gray[i] = newValue;
+
+      if (x + 1 < width) {
+        gray[i + 1] += error * 7 / 16;
+      }
+
+      if (y + 1 < height) {
+
+        if (x > 0) {
+          gray[i + width - 1] +=
+            error * 3 / 16;
+        }
+
+        gray[i + width] +=
+          error * 5 / 16;
+
+        if (x + 1 < width) {
+          gray[i + width + 1] +=
+            error / 16;
+        }
 
       }
 
@@ -521,11 +647,26 @@ function createRaster() {
 
   }
 
-  return data;
+  for (let i = 0; i < gray.length; i++) {
+
+    const p = i * 4;
+
+    const value = gray[i] < 128 ? 0 : 255;
+
+    pixels[p] = value;
+    pixels[p + 1] = value;
+    pixels[p + 2] = value;
+    pixels[p + 3] = 255;
+
+  }
+
+  sourceCtx.putImageData(image, 0, 0);
+
+  return source;
 
 }
 
-// DELAY
+// BLUETOOTH SEND
 
 function sleep(ms) {
   return new Promise(resolve =>
@@ -533,12 +674,12 @@ function sleep(ms) {
   );
 }
 
-// SEND BLUETOOTH DATA
-
 async function sendData(data) {
 
   if (!characteristic) {
-    throw new Error("Printer not connected");
+    throw new Error(
+      "Printer not connected"
+    );
   }
 
   const chunkSize = Number(
@@ -579,7 +720,7 @@ async function sendData(data) {
     } else {
 
       throw new Error(
-        "Bluetooth characteristic is not writable"
+        "Characteristic is not writable"
       );
 
     }
@@ -590,24 +731,91 @@ async function sendData(data) {
 
 }
 
-// PRINT
+// PRINT IMAGE ROW BY ROW
 
-async function printPage() {
+async function sendRasterRows(source) {
+
+  const width = 384;
+  const height = source.height;
+
+  const sourceCtx =
+    source.getContext("2d");
+
+  const pixels =
+    sourceCtx.getImageData(
+      0, 0, width, height
+    ).data;
+
+  for (let y = 0; y < height; y++) {
+
+    // GS v 0, width 48 bytes,
+    // height 1 pixel row
+
+    const row = new Uint8Array(56);
+
+    row.set([
+      0x1D,
+      0x76,
+      0x30,
+      0x00,
+      0x30,
+      0x00,
+      0x01,
+      0x00
+    ]);
+
+    for (let x = 0; x < width; x++) {
+
+      const pixelIndex =
+        (y * width + x) * 4;
+
+      if (pixels[pixelIndex] < 128) {
+
+        const byteIndex =
+          8 + (x >> 3);
+
+        row[byteIndex] |=
+          0x80 >> (x & 7);
+
+      }
+
+    }
+
+    await sendData(row);
+
+    if (y % 20 === 0) {
+
+      setStatus(
+        "Printing row " +
+        (y + 1) +
+        " of " +
+        height
+      );
+
+    }
+
+  }
+
+}
+
+// PRINT JOB
+
+async function printImage(source) {
 
   if (!characteristic || printing) {
     return;
   }
 
   printing = true;
-  updateButton();
+  updateButtons();
 
   try {
 
-    updatePreview();
+    setStatus("Preparing print...");
 
-    statusMessage("Preparing print...");
+    ditherCanvas(source);
 
-    // Initialize ESC/POS
+    // Initialize printer
 
     await sendData(
       new Uint8Array([
@@ -617,50 +825,144 @@ async function printPage() {
 
     await sleep(200);
 
-    // Create raster bitmap
-
-    const raster = createRaster();
-
-    statusMessage(
-      "Sending " + raster.length + " bytes..."
-    );
-
-    // Send bitmap
-
-    await sendData(raster);
-
-    // Feed paper
+    // Start printing sequence
 
     await sendData(
       new Uint8Array([
+        0x1D,
+        0x49,
+        0xF0,
+        0x19
+      ])
+    );
+
+    await sleep(200);
+
+    // Send bitmap rows
+
+    await sendRasterRows(source);
+
+    // Feed paper after bitmap
+
+    await sendData(
+      new Uint8Array([
+        0x0A,
         0x0A,
         0x0A,
         0x0A
       ])
     );
 
-    await sleep(500);
-
-    statusMessage(
-      "✅ Data sent. Check printer."
+    setStatus(
+      "✅ Print data sent!"
     );
 
   } catch (error) {
 
-    statusMessage(
-      "❌ Printing error: " + error.message
+    setStatus(
+      "❌ " + error.message
     );
 
   } finally {
 
     printing = false;
-    updateButton();
+    updateButtons();
 
   }
 
 }
 
-// INITIALIZE PREVIEW
+// PRINT TEXT
+
+async function printText() {
+
+  const text =
+    document.getElementById("message").value;
+
+  if (!text.trim()) {
+    alert("Enter some text first.");
+    return;
+  }
+
+  const output =
+    createPrintCanvas("text");
+
+  await printImage(output);
+
+}
+
+// PRINT PHOTO
+
+async function printPhoto() {
+
+  if (!photo) {
+    alert("Choose a photo first.");
+    return;
+  }
+
+  const output =
+    createPrintCanvas("photo");
+
+  await printImage(output);
+
+}
+
+// PRINT BOTH
+
+async function printBoth() {
+
+  if (!photo) {
+    alert("Choose a photo first.");
+    return;
+  }
+
+  const output =
+    createPrintCanvas("both");
+
+  await printImage(output);
+
+}
+
+// TEST PATTERN
+
+async function printTest() {
+
+  const output =
+    document.createElement("canvas");
+
+  output.width = 384;
+  output.height = 120;
+
+  const c = output.getContext("2d");
+
+  c.fillStyle = "white";
+  c.fillRect(0, 0, 384, 120);
+
+  c.fillStyle = "black";
+  c.font = "bold 28px Arial";
+
+  c.fillText(
+    "PANDA TEST",
+    55,
+    40
+  );
+
+  for (let i = 0; i < 8; i++) {
+
+    c.fillRect(
+      20 + i * 43,
+      65,
+      20,
+      35
+    );
+
+  }
+
+  await printImage(output);
+
+}
+
+// INITIAL PREVIEW
 
 updatePreview();
 
