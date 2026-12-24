@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>My Bluetooth Printer</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eef2f8;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+
+.container {
+  max-width: 450px;
+  margin: auto;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 15px;
+  box-shadow: 0 3px 10px #0001;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 15px;
+  margin: 5px;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #aaa;
+}
+
+textarea {
+  width: 100%;
+  height: 120px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 18px;
+}
+
+input {
+  max-width: 100%;
+}
+
+canvas {
+  width: 100%;
+  max-width: 384px;
+  border: 1px solid #ccc;
+  background: white;
+}
+
+#status {
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🖨️ My Bluetooth Printer</h1>
+<p>Print directly from Android</p>
+
+<div class="card">
+
+<h2>Bluetooth Connection</h2>
+
+<button id="connectBtn" onclick="connectPrinter()">
+🔵 Connect Printer
+</button>
+
+<button onclick="disconnectPrinter()">
+🔴 Disconnect
+</button>
+
+<p id="status">Not connected</p>
+
+</div>
+
+<div class="card">
+
+<h2>Write Something</h2>
+
+<textarea id="printText"
+placeholder="Type your message here..."></textarea>
+
+<h3>Upload a Picture</h3>
+
+<input type="file"
+id="imageUpload"
+accept="image/*"
+onchange="loadImage(event)">
+
+<br><br>
+
+<button onclick="updatePreview()">
+👀 Preview
+</button>
+
+<button id="printBtn"
+onclick="printContent()" disabled>
+🖨️ Print
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>Print Preview</h2>
+
+<canvas id="previewCanvas"
+width="384"
+height="200"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+const SERVICE_UUID =
+"49535343-fe7d-4ae5-8fa9-9fafd205e455";
+
+const WRITE_UUID =
+"49535343-6daa-4d02-abf6-19569aca69fe";
+
+let device = null;
+let characteristic = null;
+let uploadedImage = null;
+
+const canvas =
+document.getElementById("previewCanvas");
+
+const ctx = canvas.getContext("2d");
+
+function setStatus(message) {
+  document.getElementById("status").innerText =
+  message;
+}
+
+function updateButtons() {
+  document.getElementById("printBtn").disabled =
+    !characteristic;
+}
+
+async function connectPrinter() {
+
+  try {
+
+    if (!navigator.bluetooth) {
+      throw new Error(
+        "Open this website in Android Chrome using HTTPS."
+      );
+    }
+
+    setStatus("Searching for printer...");
+
+    device = await navigator.bluetooth.requestDevice({
+      filters: [
+        { namePrefix: "YHK" }
+      ],
+      optionalServices: [SERVICE_UUID]
+    });
+
+    device.addEventListener(
+      "gattserverdisconnected",
+      () => {
+        characteristic = null;
+        updateButtons();
+        setStatus("Printer disconnected");
+      }
+    );
+
+    const server = await device.gatt.connect();
+
+    const service =
+      await server.getPrimaryService(SERVICE_UUID);
+
+    characteristic =
+      await service.getCharacteristic(WRITE_UUID);
+
+    setStatus("Connected to " + device.name);
+
+    updateButtons();
+
+  } catch (error) {
+
+    characteristic = null;
+    updateButtons();
+
+    setStatus("Connection error: " + error.message);
+
+  }
+
+}
+
+function disconnectPrinter() {
+
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+  }
+
+  characteristic = null;
+  updateButtons();
+
+  setStatus("Disconnected");
+
+}
+
+function loadImage(event) {
+
+  const file = event.target.files[0];
+
+  if (!file) {
+    uploadedImage = null;
+    updatePreview();
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+
+    const img = new Image();
+
+    img.onload = function() {
+
+      uploadedImage = img;
+      updatePreview();
+
+    };
+
+    img.src = e.target.result;
+
+  };
+
+  reader.readAsDataURL(file);
+
+}
+
+function updatePreview() {
+
+  const text =
+    document.getElementById("printText").value;
+
+  const lines = [];
+
+  ctx.font = "24px Arial";
+
+  for (const paragraph of text.split("\n")) {
+
+    let line = "";
+
+    for (const word of paragraph.split(/\s+/)) {
+
+      const test = line ? line + " " + word : word;
+
+      if (
+        ctx.measureText(test).width > 350 &&
+        line
+      ) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+
+    }
+
+    lines.push(line);
+
+  }
+
+  let imageHeight = 0;
+  let imageWidth = 0;
+
+  if (uploadedImage) {
+
+    const scale = Math.min(
+      360 / uploadedImage.width,
+      260 / uploadedImage.height
+    );
+
+    imageWidth = Math.round(
+      uploadedImage.width * scale
+    );
+
+    imageHeight = Math.round(
+      uploadedImage.height * scale
+    );
+
+  }
+
+  canvas.height = Math.max(
+    100,
+    40 + imageHeight + lines.length * 34
+  );
+
+  ctx.fillStyle = "white";
+  ctx.fillRect(
+    0, 0, canvas.width, canvas.height
+  );
+
+  let y = 15;
+
+  if (uploadedImage) {
+
+    ctx.drawImage(
+      uploadedImage,
+      (384 - imageWidth) / 2,
+      y,
+      imageWidth,
+      imageHeight
+    );
+
+    y += imageHeight + 10;
+
+  }
+
+  ctx.fillStyle = "black";
+  ctx.font = "24px Arial";
+
+  for (const line of lines) {
+
+    ctx.fillText(line, 12, y + 26);
+    y += 34;
+
+  }
+
+  // Convert preview to black and white.
+
+  const imageData = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  );
+
+  const pixels = imageData.data;
+
+  for (let i = 0; i < pixels.length; i += 4) {
+
+    const brightness =
+      pixels[i] * 0.299 +
+      pixels[i + 1] * 0.587 +
+      pixels[i + 2] * 0.114;
+
+    const value = brightness < 160 ? 0 : 255;
+
+    pixels[i] = value;
+    pixels[i + 1] = value;
+    pixels[i + 2] = value;
+    pixels[i + 3] = 255;
+
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+
+}
+
+function createRasterData() {
+
+  const width = 384;
+  const height = canvas.height;
+  const bytesPerRow = 48;
+
+  const pixels = ctx.getImageData(
+    0, 0, width, height
+  ).data;
+
+  const output = new Uint8Array(
+    8 + bytesPerRow * height
+  );
+
+  // ESC/POS raster bitmap header.
+
+  output.set([
+    0x1D,
+    0x76,
+    0x30,
+    0x00,
+    bytesPerRow,
+    0x00,
+    height & 255,
+    (height >> 8) & 255
+  ]);
+
+  for (let y = 0; y < height; y++) {
+
+    for (let x = 0; x < width; x++) {
+
+      const pixelIndex =
+        (y * width + x) * 4;
+
+      if (pixels[pixelIndex] < 128) {
+
+        const byteIndex =
+          8 + y * bytesPerRow + (x >> 3);
+
+        output[byteIndex] |=
+          128 >> (x & 7);
+
+      }
+
+    }
+
+  }
+
+  return output;
+
+}
+
+function sleep(ms) {
+  return new Promise(resolve =>
+    setTimeout(resolve, ms)
+  );
+}
+
+async function sendData(data) {
+
+  const chunkSize = 100;
+
+  for (
+    let i = 0;
+    i < data.length;
+    i += chunkSize
+  ) {
+
+    const chunk = data.slice(
+      i, i + chunkSize
+    );
+
+    if (
+      characteristic.properties.writeWithoutResponse
+    ) {
+
+      await characteristic.writeValueWithoutResponse(
+        chunk
+      );
+
+    } else {
+
+      await characteristic.writeValue(chunk);
+
+    }
+
+    await sleep(25);
+
+  }
+
+}
+
+async function printContent() {
+
+  if (!characteristic) {
+
+    alert("Connect your printer first.");
+
+    return;
+
+  }
+
+  const printButton =
+    document.getElementById("printBtn");
+
+  printButton.disabled = true;
+
+  try {
+
+    updatePreview();
+
+    setStatus("Printing...");
+
+    // Initialize printer.
+
+    await sendData(
+      new Uint8Array([0x1B, 0x40])
+    );
+
+    // Send bitmap.
+
+    const raster = createRasterData();
+
+    await sendData(raster);
+
+    setStatus("Print data sent!");
+
+  } catch (error) {
+
+    setStatus(
+      "Printing error: " + error.message
+    );
+
+  } finally {
+
+    updateButtons();
+
+  }
+
+}
+
+document.getElementById("printText")
+  .addEventListener("input", updatePreview);
+
+updatePreview();
+
+</script>
+
+</body>
+</html>
