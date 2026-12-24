@@ -2,39 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width,initial-scale=1">
-<title>My Pocket Printer V4</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Pocket Printer V5</title>
 
 <style>
 *{box-sizing:border-box}
 body{
-  font-family:Arial,sans-serif;
-  background:#edf2f9;
-  color:#243247;
-  margin:0;
-  padding:15px;
+ font-family:Arial,sans-serif;
+ background:#edf2f9;
+ color:#243247;
+ margin:0;
+ padding:15px;
 }
 .container{max-width:480px;margin:auto}
 h1,h2,p{text-align:center}
 h1{color:#2563eb}
 .card{
-  background:white;
-  padding:18px;
-  border-radius:16px;
-  margin-bottom:18px;
-  box-shadow:0 3px 12px #0001;
+ background:white;
+ padding:18px;
+ border-radius:16px;
+ margin-bottom:18px;
+ box-shadow:0 3px 12px #0001;
 }
 button{
-  width:100%;
-  border:0;
-  border-radius:10px;
-  padding:15px;
-  margin:6px 0;
-  background:#2563eb;
-  color:white;
-  font-size:17px;
-  font-weight:bold;
+ width:100%;
+ border:0;
+ border-radius:10px;
+ padding:15px;
+ margin:6px 0;
+ background:#2563eb;
+ color:white;
+ font-size:17px;
+ font-weight:bold;
 }
 button:disabled{background:#aaa}
 .green{background:#16a34a}
@@ -42,38 +41,39 @@ button:disabled{background:#aaa}
 .red{background:#dc3545}
 .orange{background:#ea580c}
 textarea{
-  width:100%;
-  height:120px;
-  padding:12px;
-  font-size:18px;
-  border:1px solid #ccc;
-  border-radius:10px;
+ width:100%;
+ height:120px;
+ padding:12px;
+ font-size:18px;
+ border:1px solid #ccc;
+ border-radius:10px;
 }
 input,select{
-  width:100%;
-  padding:10px;
-  margin:8px 0;
+ width:100%;
+ padding:10px;
+ margin:8px 0;
 }
 input[type=range]{padding:0}
 canvas{
-  width:100%;
-  max-width:384px;
-  background:white;
-  border:1px solid #ddd;
+ width:100%;
+ max-width:384px;
+ background:white;
+ border:1px solid #ddd;
 }
 label{
-  display:block;
-  margin-top:12px;
-  font-weight:bold;
+ display:block;
+ margin-top:12px;
+ font-weight:bold;
 }
-#status{
-  padding:12px;
-  border-radius:8px;
-  background:#f1f5f9;
-  overflow-wrap:anywhere;
+#status,#imageStatus{
+ padding:12px;
+ border-radius:8px;
+ background:#f1f5f9;
+ overflow-wrap:anywhere;
 }
 small{color:#666}
 .value{float:right;color:#2563eb}
+.hidden{display:none}
 </style>
 </head>
 
@@ -81,7 +81,7 @@ small{color:#666}
 <div class="container">
 
 <h1>🐼 My Pocket Printer</h1>
-<p>Version 4 • YHK-6E67</p>
+<p>Version 5 • YHK-6E67</p>
 
 <div class="card">
 <h2>🔵 Bluetooth</h2>
@@ -95,18 +95,68 @@ small{color:#666}
 <textarea id="message"
 placeholder="Type your message..."
 oninput="updatePreview()"></textarea>
+
 <button class="green printAction"
-onclick="printText()" disabled>Print Text</button>
+onclick="printText()" disabled>
+Print Text
+</button>
 </div>
 
 <div class="card">
-<h2>🖼️ Photo</h2>
-<input type="file" accept="image/*"
-onchange="loadPhoto(event)">
+<h2>🖼️ Choose an Image</h2>
+
+<h3>📁 Browse Downloads / Files</h3>
+
+<button onclick="document.getElementById('filePicker').click()">
+📁 Browse Files
+</button>
+
+<input
+ type="file"
+ id="filePicker"
+ class="hidden"
+ onchange="loadPhoto(event)">
+
+<h3>🖼️ Google Photos / Gallery</h3>
+
+<input
+ type="file"
+ accept="image/*"
+ onchange="loadPhoto(event)">
+
+<hr>
+
+<h3>🌐 Image URL</h3>
+
+<input
+ type="url"
+ id="imageURL"
+ placeholder="Paste image URL here">
+
+<button onclick="loadImageURL()">
+Load Image from URL
+</button>
+
+<h3>📋 Clipboard</h3>
+
+<button onclick="pasteFromClipboard()">
+Paste Image or URL
+</button>
+
+<p id="imageStatus">No image selected</p>
+
+<hr>
+
 <button class="purple printAction"
-onclick="printPhoto()" disabled>Print Photo</button>
+onclick="printPhoto()" disabled>
+🖼️ Print Photo
+</button>
+
 <button class="green printAction"
-onclick="printBoth()" disabled>Print Text + Photo</button>
+onclick="printBoth()" disabled>
+Print Text + Photo
+</button>
+
 </div>
 
 <div class="card">
@@ -116,6 +166,7 @@ onclick="printBoth()" disabled>Print Text + Photo</button>
 Brightness
 <span class="value" id="brightnessValue">0</span>
 </label>
+
 <input id="brightness" type="range"
 min="-100" max="100" value="0"
 oninput="settingsChanged()">
@@ -124,21 +175,24 @@ oninput="settingsChanged()">
 Contrast
 <span class="value" id="contrastValue">0</span>
 </label>
+
 <input id="contrast" type="range"
 min="-100" max="100" value="0"
 oninput="settingsChanged()">
 
 <label>Print Quality Mode</label>
+
 <select id="quality" onchange="settingsChanged()">
 <option value="photo">Photo (Dithered)</option>
 <option value="drawing">Drawing (Sharp)</option>
-<option value="text">Text / Logo (High Contrast)</option>
+<option value="text">Text / Logo</option>
 </select>
 
 <label>
 Photo Width
 <span class="value" id="widthValue">360</span>
 </label>
+
 <input id="photoWidth" type="range"
 min="160" max="384" step="8" value="360"
 oninput="settingsChanged()">
@@ -150,16 +204,19 @@ Reset Photo Settings
 
 <div class="card">
 <h2>👀 Print Preview</h2>
+
 <div style="text-align:center">
 <canvas id="canvas" width="384" height="150"></canvas>
 </div>
+
 <p><small>
-Preview uses your selected photo processing mode.
+Preview shows the processed black-and-white image.
 </small></p>
 </div>
 
 <div class="card">
 <h2>🧪 Printer Test</h2>
+
 <button class="orange printAction"
 onclick="printTest()" disabled>
 Print Test Pattern
@@ -185,15 +242,19 @@ Print Test Pattern
 </select>
 
 <p><small>
-Recommended starting settings: 20 bytes and 100 ms.
+Recommended: 20 bytes and 100 ms.
 </small></p>
 </div>
 
 </div>
 
 <script>
+
+// BLUETOOTH CONFIGURATION
+
 const SERVICE_UUID =
 "49535343-fe7d-4ae5-8fa9-9fafd205e455";
+
 const WRITE_UUID =
 "49535343-6daa-4d02-abf6-19569aca69fe";
 
@@ -203,331 +264,652 @@ let photo=null;
 let printing=false;
 
 const canvas=document.getElementById("canvas");
-const ctx=canvas.getContext("2d",{willReadFrequently:true});
 
-function el(id){return document.getElementById(id)}
-function statusMessage(s){el("status").textContent=s}
-function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+const ctx=canvas.getContext("2d",{
+ willReadFrequently:true
+});
 
-function updateButtons(){
-  document.querySelectorAll(".printAction").forEach(b=>{
-    b.disabled=!characteristic||printing;
-  });
+function el(id){
+ return document.getElementById(id);
 }
 
+function statusMessage(s){
+ el("status").textContent=s;
+}
+
+function imageMessage(s){
+ el("imageStatus").textContent=s;
+}
+
+function sleep(ms){
+ return new Promise(r=>setTimeout(r,ms));
+}
+
+function updateButtons(){
+ document.querySelectorAll(".printAction").forEach(b=>{
+  b.disabled=!characteristic||printing;
+ });
+}
+
+// CONNECT
+
 async function connectPrinter(){
-  try{
-    if(!navigator.bluetooth)
-      throw new Error("Use Android Chrome over HTTPS");
-
-    statusMessage("Searching...");
-    device=await navigator.bluetooth.requestDevice({
-      filters:[{namePrefix:"YHK"}],
-      optionalServices:[SERVICE_UUID]
-    });
-
-    device.addEventListener("gattserverdisconnected",()=>{
-      characteristic=null;
-      updateButtons();
-      statusMessage("Disconnected");
-    });
-
-    const server=await device.gatt.connect();
-    const service=await server.getPrimaryService(SERVICE_UUID);
-    characteristic=await service.getCharacteristic(WRITE_UUID);
-
-    statusMessage("✅ Connected: "+device.name);
-    updateButtons();
-  }catch(e){
-    characteristic=null;
-    updateButtons();
-    statusMessage("❌ "+e.message);
+ try{
+  if(!navigator.bluetooth){
+   throw new Error("Use Android Chrome over HTTPS");
   }
+
+  statusMessage("Searching...");
+
+  device=await navigator.bluetooth.requestDevice({
+   filters:[{namePrefix:"YHK"}],
+   optionalServices:[SERVICE_UUID]
+  });
+
+  device.addEventListener("gattserverdisconnected",()=>{
+   characteristic=null;
+   updateButtons();
+   statusMessage("Disconnected");
+  });
+
+  const server=await device.gatt.connect();
+
+  const service=await server.getPrimaryService(
+   SERVICE_UUID
+  );
+
+  characteristic=await service.getCharacteristic(
+   WRITE_UUID
+  );
+
+  statusMessage("✅ Connected: "+device.name);
+  updateButtons();
+
+ }catch(e){
+  characteristic=null;
+  updateButtons();
+  statusMessage("❌ "+e.message);
+ }
 }
 
 function disconnectPrinter(){
-  if(device&&device.gatt.connected)device.gatt.disconnect();
-  characteristic=null;
-  updateButtons();
-  statusMessage("Disconnected");
+ if(device&&device.gatt.connected){
+  device.gatt.disconnect();
+ }
+ characteristic=null;
+ updateButtons();
+ statusMessage("Disconnected");
 }
+
+// LOAD IMAGE FROM FILE
 
 function loadPhoto(event){
-  const file=event.target.files[0];
-  if(!file)return;
-  const reader=new FileReader();
-  reader.onload=e=>{
-    const img=new Image();
-    img.onload=()=>{
-      photo=img;
-      updatePreview();
-    };
-    img.src=e.target.result;
-  };
-  reader.readAsDataURL(file);
+ const file=event.target.files[0];
+
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  imageMessage("❌ Please choose an image file.");
+  event.target.value="";
+  return;
+ }
+
+ const reader=new FileReader();
+
+ reader.onload=e=>{
+  loadImageSource(e.target.result)
+   .then(()=>{
+    imageMessage("✅ Loaded: "+file.name);
+   })
+   .catch(err=>{
+    imageMessage("❌ "+err.message);
+   });
+ };
+
+ reader.onerror=()=>{
+  imageMessage("❌ Could not read file.");
+ };
+
+ reader.readAsDataURL(file);
 }
 
-function saveSettings(){
-  const settings={
-    brightness:el("brightness").value,
-    contrast:el("contrast").value,
-    quality:el("quality").value,
-    photoWidth:el("photoWidth").value,
-    chunkSize:el("chunkSize").value,
-    delay:el("delay").value
+// SHARED IMAGE LOADER
+
+function loadImageSource(source,crossOrigin=false){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+
+  if(crossOrigin){
+   img.crossOrigin="anonymous";
+  }
+
+  img.onload=()=>{
+   try{
+    const test=document.createElement("canvas");
+    test.width=1;
+    test.height=1;
+
+    const c=test.getContext("2d");
+    c.drawImage(img,0,0,1,1);
+    c.getImageData(0,0,1,1);
+
+    photo=img;
+    updatePreview();
+    resolve();
+   }catch(e){
+    reject(new Error(
+     "This image cannot be read for printing."
+    ));
+   }
   };
-  try{
-    localStorage.setItem("pandaV4",JSON.stringify(settings));
-  }catch(e){}
+
+  img.onerror=()=>{
+   reject(new Error("Image could not be loaded."));
+  };
+
+  img.src=source;
+ });
+}
+
+// LOAD FROM URL
+
+async function loadImageURL(){
+ const address=el("imageURL").value.trim();
+
+ try{
+  const url=new URL(address);
+
+  if(url.protocol!=="https:"){
+   throw new Error("Use an HTTPS image URL.");
+  }
+
+  imageMessage("Loading image...");
+
+  await loadImageSource(url.href,true);
+
+  imageMessage("✅ Image loaded from URL!");
+
+ }catch(e){
+  imageMessage("❌ "+e.message);
+ }
+}
+
+// CLIPBOARD
+
+async function pasteFromClipboard(){
+ try{
+  if(!navigator.clipboard){
+   throw new Error("Clipboard unavailable.");
+  }
+
+  imageMessage("Reading clipboard...");
+
+  let items=[];
+
+  if(navigator.clipboard.read){
+   try{
+    items=await navigator.clipboard.read();
+   }catch(e){
+    // Try text clipboard below.
+   }
+  }
+
+  for(const item of items){
+   const type=item.types.find(t=>
+    t.startsWith("image/")
+   );
+
+   if(type){
+    const blob=await item.getType(type);
+    const url=URL.createObjectURL(blob);
+
+    try{
+     await loadImageSource(url);
+     imageMessage("✅ Clipboard image loaded!");
+    }finally{
+     URL.revokeObjectURL(url);
+    }
+
+    return;
+   }
+  }
+
+  const text=await navigator.clipboard.readText();
+
+  if(!text.trim()){
+   throw new Error("No image or URL found.");
+  }
+
+  el("imageURL").value=text.trim();
+  await loadImageURL();
+
+ }catch(e){
+  imageMessage("❌ "+e.message);
+ }
+}
+
+// SETTINGS
+
+function saveSettings(){
+ const settings={
+  brightness:el("brightness").value,
+  contrast:el("contrast").value,
+  quality:el("quality").value,
+  photoWidth:el("photoWidth").value,
+  chunkSize:el("chunkSize").value,
+  delay:el("delay").value
+ };
+
+ try{
+  localStorage.setItem("pandaV5",JSON.stringify(settings));
+ }catch(e){}
 }
 
 function loadSettings(){
-  try{
-    const s=JSON.parse(localStorage.getItem("pandaV4"));
-    if(!s)return;
-    for(const key of Object.keys(s)){
-      if(el(key))el(key).value=s[key];
-    }
-  }catch(e){}
+ try{
+  const s=JSON.parse(localStorage.getItem("pandaV5"));
+  if(!s)return;
+
+  for(const key of Object.keys(s)){
+   if(el(key))el(key).value=s[key];
+  }
+ }catch(e){}
 }
 
 function settingsChanged(){
-  el("brightnessValue").textContent=el("brightness").value;
-  el("contrastValue").textContent=el("contrast").value;
-  el("widthValue").textContent=el("photoWidth").value;
-  saveSettings();
-  updatePreview();
+ el("brightnessValue").textContent=el("brightness").value;
+ el("contrastValue").textContent=el("contrast").value;
+ el("widthValue").textContent=el("photoWidth").value;
+
+ saveSettings();
+ updatePreview();
 }
 
 function resetPhotoSettings(){
-  el("brightness").value=0;
-  el("contrast").value=0;
-  el("quality").value="photo";
-  el("photoWidth").value=360;
-  settingsChanged();
+ el("brightness").value=0;
+ el("contrast").value=0;
+ el("quality").value="photo";
+ el("photoWidth").value=360;
+ settingsChanged();
 }
+
+// TEXT WRAPPING
 
 function wrapText(text){
-  const lines=[];
-  const measure=document.createElement("canvas").getContext("2d");
-  measure.font="24px Arial";
+ const lines=[];
 
-  for(const paragraph of text.split("\n")){
-    let line="";
-    for(const word of paragraph.split(/\s+/)){
-      const test=line?line+" "+word:word;
-      if(measure.measureText(test).width>350&&line){
-        lines.push(line);
-        line=word;
-      }else{
-        line=test;
-      }
-    }
+ const measure=document.createElement("canvas")
+  .getContext("2d");
+
+ measure.font="24px Arial";
+
+ for(const paragraph of text.split("\n")){
+  let line="";
+
+  for(const word of paragraph.split(/\s+/)){
+   const test=line?line+" "+word:word;
+
+   if(measure.measureText(test).width>350&&line){
     lines.push(line);
+    line=word;
+   }else{
+    line=test;
+   }
   }
-  return lines;
+
+  lines.push(line);
+ }
+
+ return lines;
 }
+
+// BUILD IMAGE
 
 function makeCanvas(mode){
-  const output=document.createElement("canvas");
-  output.width=384;
-  const text=el("message").value;
-  const lines=mode==="photo"?[]:wrapText(text);
+ const output=document.createElement("canvas");
+ output.width=384;
 
-  let iw=0,ih=0;
-  if(photo&&mode!=="text"){
-    const maxWidth=Number(el("photoWidth").value);
-    const scale=Math.min(maxWidth/photo.width,600/photo.height);
-    iw=Math.max(1,Math.round(photo.width*scale));
-    ih=Math.max(1,Math.round(photo.height*scale));
-  }
+ const text=el("message").value;
+ const lines=mode==="photo"?[]:wrapText(text);
 
-  output.height=Math.max(80,20+ih+lines.length*36);
-  const c=output.getContext("2d",{willReadFrequently:true});
-  c.fillStyle="white";
-  c.fillRect(0,0,384,output.height);
+ let iw=0,ih=0;
 
-  let y=10;
-  if(photo&&mode!=="text"){
-    c.drawImage(photo,(384-iw)/2,y,iw,ih);
-    y+=ih+10;
-  }
+ if(photo&&mode!=="text"){
+  const maxWidth=Number(el("photoWidth").value);
 
-  c.fillStyle="black";
-  c.font="24px Arial";
-  for(const line of lines){
-    c.fillText(line,12,y+26);
-    y+=36;
-  }
-  return output;
+  const scale=Math.min(
+   maxWidth/photo.width,
+   600/photo.height
+  );
+
+  iw=Math.max(1,Math.round(photo.width*scale));
+  ih=Math.max(1,Math.round(photo.height*scale));
+ }
+
+ output.height=Math.max(
+  80,
+  20+ih+lines.length*36
+ );
+
+ const c=output.getContext("2d",{
+  willReadFrequently:true
+ });
+
+ c.fillStyle="white";
+ c.fillRect(0,0,384,output.height);
+
+ let y=10;
+
+ if(photo&&mode!=="text"){
+  c.drawImage(
+   photo,
+   (384-iw)/2,
+   y,
+   iw,
+   ih
+  );
+
+  y+=ih+10;
+ }
+
+ c.fillStyle="black";
+ c.font="24px Arial";
+
+ for(const line of lines){
+  c.fillText(line,12,y+26);
+  y+=36;
+ }
+
+ return output;
 }
+
+// IMAGE PROCESSING
 
 function processCanvas(source){
-  const c=source.getContext("2d",{willReadFrequently:true});
-  const w=source.width,h=source.height;
-  const image=c.getImageData(0,0,w,h);
-  const p=image.data;
-  const gray=new Float32Array(w*h);
+ const c=source.getContext("2d",{
+  willReadFrequently:true
+ });
 
-  const brightness=Number(el("brightness").value)*1.5;
-  const contrast=Number(el("contrast").value);
-  const factor=(259*(contrast+255))/(255*(259-contrast));
-  const quality=el("quality").value;
+ const w=source.width;
+ const h=source.height;
 
-  for(let i=0;i<gray.length;i++){
-    const j=i*4;
-    let v=p[j]*0.299+p[j+1]*0.587+p[j+2]*0.114;
-    v=factor*(v-128)+128+brightness;
-    gray[i]=Math.max(0,Math.min(255,v));
-  }
+ const image=c.getImageData(0,0,w,h);
+ const p=image.data;
 
-  if(quality==="photo"){
-    for(let y=0;y<h;y++){
-      for(let x=0;x<w;x++){
-        const i=y*w+x;
-        const old=gray[i];
-        const value=old<128?0:255;
-        const error=old-value;
-        gray[i]=value;
-        if(x+1<w)gray[i+1]+=error*7/16;
-        if(y+1<h){
-          if(x>0)gray[i+w-1]+=error*3/16;
-          gray[i+w]+=error*5/16;
-          if(x+1<w)gray[i+w+1]+=error/16;
-        }
-      }
+ const gray=new Float32Array(w*h);
+
+ const brightness=
+  Number(el("brightness").value)*1.5;
+
+ const contrast=
+  Number(el("contrast").value);
+
+ const factor=
+  (259*(contrast+255))/(255*(259-contrast));
+
+ const quality=el("quality").value;
+
+ for(let i=0;i<gray.length;i++){
+  const j=i*4;
+
+  let v=
+   p[j]*0.299+
+   p[j+1]*0.587+
+   p[j+2]*0.114;
+
+  v=factor*(v-128)+128+brightness;
+
+  gray[i]=Math.max(0,Math.min(255,v));
+ }
+
+ // PHOTO DITHERING
+
+ if(quality==="photo"){
+  for(let y=0;y<h;y++){
+   for(let x=0;x<w;x++){
+    const i=y*w+x;
+
+    const old=gray[i];
+    const value=old<128?0:255;
+    const error=old-value;
+
+    gray[i]=value;
+
+    if(x+1<w){
+     gray[i+1]+=error*7/16;
     }
-  }
 
-  const threshold=quality==="text"?170:128;
-  for(let i=0;i<gray.length;i++){
-    const j=i*4;
-    const v=gray[i]<threshold?0:255;
-    p[j]=p[j+1]=p[j+2]=v;
-    p[j+3]=255;
+    if(y+1<h){
+     if(x>0){
+      gray[i+w-1]+=error*3/16;
+     }
+
+     gray[i+w]+=error*5/16;
+
+     if(x+1<w){
+      gray[i+w+1]+=error/16;
+     }
+    }
+   }
   }
-  c.putImageData(image,0,0);
-  return source;
+ }
+
+ const threshold=quality==="text"?170:128;
+
+ for(let i=0;i<gray.length;i++){
+  const j=i*4;
+  const v=gray[i]<threshold?0:255;
+
+  p[j]=v;
+  p[j+1]=v;
+  p[j+2]=v;
+  p[j+3]=255;
+ }
+
+ c.putImageData(image,0,0);
+
+ return source;
 }
+
+// PREVIEW
 
 function updatePreview(){
+ try{
   const source=makeCanvas("both");
   processCanvas(source);
+
   canvas.height=source.height;
   ctx.drawImage(source,0,0);
+
+ }catch(e){
+  imageMessage("❌ Preview: "+e.message);
+ }
 }
+
+// SEND BLUETOOTH DATA
 
 async function sendData(data){
-  if(!characteristic)throw new Error("Printer not connected");
-  const chunkSize=Number(el("chunkSize").value);
-  const delay=Number(el("delay").value);
+ if(!characteristic){
+  throw new Error("Printer not connected");
+ }
 
-  for(let i=0;i<data.length;i+=chunkSize){
-    const chunk=data.slice(i,i+chunkSize);
-    if(characteristic.properties.writeWithoutResponse){
-      await characteristic.writeValueWithoutResponse(chunk);
-    }else if(characteristic.properties.write){
-      await characteristic.writeValueWithResponse(chunk);
-    }else{
-      throw new Error("Bluetooth characteristic is not writable");
-    }
-    await sleep(delay);
+ const chunkSize=Number(el("chunkSize").value);
+ const delay=Number(el("delay").value);
+
+ for(let i=0;i<data.length;i+=chunkSize){
+  const chunk=data.slice(i,i+chunkSize);
+
+  if(characteristic.properties.writeWithoutResponse){
+   await characteristic.writeValueWithoutResponse(chunk);
+
+  }else if(characteristic.properties.write){
+   await characteristic.writeValueWithResponse(chunk);
+
+  }else{
+   throw new Error(
+    "Bluetooth characteristic is not writable"
+   );
   }
+
+  await sleep(delay);
+ }
 }
+
+// SEND IMAGE ROW BY ROW
 
 async function sendRasterRows(source){
-  const w=384,h=source.height;
-  const p=source.getContext("2d")
-    .getImageData(0,0,w,h).data;
+ const w=384;
+ const h=source.height;
 
-  for(let y=0;y<h;y++){
-    const row=new Uint8Array(56);
-    row.set([0x1D,0x76,0x30,0x00,0x30,0x00,0x01,0x00]);
+ const p=source.getContext("2d")
+  .getImageData(0,0,w,h).data;
 
-    for(let x=0;x<w;x++){
-      const index=(y*w+x)*4;
-      if(p[index]<128){
-        row[8+(x>>3)]|=0x80>>(x&7);
-      }
-    }
+ for(let y=0;y<h;y++){
+  const row=new Uint8Array(56);
 
-    await sendData(row);
-    if(y%20===0){
-      statusMessage("Printing row "+(y+1)+" of "+h);
-    }
+  row.set([
+   0x1D,0x76,0x30,0x00,
+   0x30,0x00,0x01,0x00
+  ]);
+
+  for(let x=0;x<w;x++){
+   const index=(y*w+x)*4;
+
+   if(p[index]<128){
+    row[8+(x>>3)]|=0x80>>(x&7);
+   }
   }
+
+  await sendData(row);
+
+  if(y%20===0){
+   statusMessage(
+    "Printing row "+(y+1)+" of "+h
+   );
+  }
+ }
 }
+
+// PRINT
 
 async function printImage(source){
-  if(!characteristic||printing)return;
-  printing=true;
+ if(!characteristic||printing)return;
+
+ printing=true;
+ updateButtons();
+
+ try{
+  statusMessage("Preparing...");
+
+  processCanvas(source);
+
+  // Initialize printer
+
+  await sendData(
+   new Uint8Array([0x1B,0x40])
+  );
+
+  await sleep(200);
+
+  // Start print sequence
+
+  await sendData(
+   new Uint8Array([0x1D,0x49,0xF0,0x19])
+  );
+
+  await sleep(200);
+
+  // Print rows
+
+  await sendRasterRows(source);
+
+  // Feed paper
+
+  await sendData(
+   new Uint8Array([0x0A,0x0A,0x0A,0x0A])
+  );
+
+  statusMessage("✅ Print data sent!");
+
+ }catch(e){
+  statusMessage("❌ "+e.message);
+
+ }finally{
+  printing=false;
   updateButtons();
-
-  try{
-    statusMessage("Preparing...");
-    processCanvas(source);
-
-    await sendData(new Uint8Array([0x1B,0x40]));
-    await sleep(200);
-
-    await sendData(new Uint8Array([0x1D,0x49,0xF0,0x19]));
-    await sleep(200);
-
-    await sendRasterRows(source);
-
-    await sendData(new Uint8Array([0x0A,0x0A,0x0A,0x0A]));
-    statusMessage("✅ Print data sent!");
-  }catch(e){
-    statusMessage("❌ "+e.message);
-  }finally{
-    printing=false;
-    updateButtons();
-  }
+ }
 }
+
+// PRINT TEXT
 
 async function printText(){
-  if(!el("message").value.trim()){
-    alert("Enter some text first.");
-    return;
-  }
-  await printImage(makeCanvas("text"));
+ if(!el("message").value.trim()){
+  alert("Enter some text first.");
+  return;
+ }
+
+ await printImage(makeCanvas("text"));
 }
+
+// PRINT PHOTO
 
 async function printPhoto(){
-  if(!photo){
-    alert("Choose a photo first.");
-    return;
-  }
-  await printImage(makeCanvas("photo"));
+ if(!photo){
+  alert("Choose an image first.");
+  return;
+ }
+
+ await printImage(makeCanvas("photo"));
 }
+
+// PRINT BOTH
 
 async function printBoth(){
-  if(!photo){
-    alert("Choose a photo first.");
-    return;
-  }
-  await printImage(makeCanvas("both"));
+ if(!photo){
+  alert("Choose an image first.");
+  return;
+ }
+
+ await printImage(makeCanvas("both"));
 }
+
+// TEST PATTERN
 
 async function printTest(){
-  const output=document.createElement("canvas");
-  output.width=384;
-  output.height=120;
-  const c=output.getContext("2d");
-  c.fillStyle="white";
-  c.fillRect(0,0,384,120);
-  c.fillStyle="black";
-  c.font="bold 28px Arial";
-  c.fillText("PANDA V4 TEST",45,40);
-  for(let i=0;i<8;i++){
-    c.fillRect(20+i*43,65,20,35);
-  }
-  await printImage(output);
+ const output=document.createElement("canvas");
+
+ output.width=384;
+ output.height=120;
+
+ const c=output.getContext("2d");
+
+ c.fillStyle="white";
+ c.fillRect(0,0,384,120);
+
+ c.fillStyle="black";
+ c.font="bold 28px Arial";
+
+ c.fillText("PANDA V5 TEST",45,40);
+
+ for(let i=0;i<8;i++){
+  c.fillRect(20+i*43,65,20,35);
+ }
+
+ await printImage(output);
 }
 
+// STARTUP
+
 loadSettings();
+
+if(!localStorage.getItem("pandaV5")){
+ el("chunkSize").value="20";
+ el("delay").value="100";
+}
+
 settingsChanged();
 updateButtons();
+
 </script>
 </body>
 </html>
